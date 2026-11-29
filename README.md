@@ -62,7 +62,7 @@ Every variable is optional: the app starts and shows its main screen with none o
 | `GOOGLE_PLACES_API_KEY` | Real local shops in **Places to ask** | A Google Maps search link instead |
 | `GOOGLE_ROUTES_API_KEY` | Road distances for sorting and filtering jobs | The distance options are hidden |
 | `YOUTUBE_API_KEY` | Checked YouTube lessons in learning plans | A YouTube search link instead |
-| `X_RAPIDAPI_KEY`, `X_RAPIDAPI_HOST` | JSearch, only for refreshing the job catalog with `pnpm catalog --fresh` | The app uses the 222 listings already in `data/jobs.json` |
+| `X_RAPIDAPI_KEY`, `X_RAPIDAPI_HOST` | JSearch, only for refreshing the job catalog with `pnpm catalog --fresh` | The app uses the 216 listings already in `data/jobs.json` |
 | `CATALOG_PATH` | A job catalog file to use instead of `data/jobs.json`, such as the one the live site refreshes every week | `data/jobs.json` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_SIGNIN` | Google sign-in. `GOOGLE_SIGNIN=on` shows the button | Visitors are signed in as guests automatically |
 | `GUEST_SIGNIN` | `on` offers guest sign-in beside Google | Guest sign-in only when Google is not set up |
@@ -162,7 +162,7 @@ Most of the jobs these people end up doing are in small shops and workshops that
 | Speech to text, text to speech | Sarvam: `saaras:v3` (handles mixed Kannada, Hindi and English) and `bulbul:v3` |
 | Conversation, plans, writing, translation | GPT-6 Luna through ZenMux, with GPT-6.1 Terra for resumes. `pnpm llm-smoke` checks that the key works. |
 | Fast yes/no decisions: job fit, each requirement, scam signals, whether a posting may go up and its kind of work, resume claims, when to make a plan, whether a video fits | Jev (TypeSafe), around 250ms per decision |
-| Job listings | JSearch, prepared ahead of time: listings from the past 30 days are translated and scam-checked once, not searched on every visit. The live site refreshes them every week; `data/jobs.json` holds 222 Bangalore listings from 16 November 2026. Jobs employers post on Daari show up as soon as they are posted |
+| Job listings | JSearch, prepared ahead of time: listings from the past 30 days are translated and scam-checked once, not searched on every visit. The live site refreshes them every week; `data/jobs.json` holds 216 Bangalore listings, posted between 31 October and 29 November 2026. Jobs employers post on Daari show up as soon as they are posted |
 | Local businesses | Google Places, or a Google Maps search when no key is set |
 | Road distances | Google Routes API |
 | Learning videos | YouTube Data API |

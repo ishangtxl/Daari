@@ -1,0 +1,13 @@
+.git
+node_modules
+.next
+.data
+.env
+.env.*
+!.env.example
+.spend.jsonl
+*.tsbuildinfo
+data/raw
+spikes
+docs/screenshots
+.DS_Store

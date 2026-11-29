@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+.venv/
+node_modules/
+.next/
+data/raw/
+.spend.jsonl
+*.tsbuildinfo
+next-env.d.ts
+
+# SQLite database for local development (production sets DATABASE_PATH)
+.data/

@@ -1,0 +1,17 @@
+# Start Daari with: docker compose up --build
+# Then open http://localhost:3000. No keys are needed to start it; to turn features on, copy
+# .env.example to .env and fill in the keys you have.
+services:
+  daari:
+    build: .
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - daari-data:/app/.data
+    restart: unless-stopped
+
+volumes:
+  daari-data:

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { ROLES } from "../roles";
 import type { Job, MatchedJob, Profile, StopStatus } from "../types";
@@ -6,11 +6,33 @@ import { fitBand, isRisky } from "../rank";
 import { decide, type Question } from "./jev";
 import { postings } from "./postings";
 
-let catalog: Job[] | null = null;
+const SHIPPED_CATALOG = () => path.join(process.cwd(), "data/jobs.json");
+let catalog: { file: string; mtime: number; jobs: Job[] } | null = null;
 
+/**
+ * The job catalog. On the live site CATALOG_PATH points at a copy that is refreshed every week
+ * (deploy/refresh-catalog.sh); everywhere else it is the copy in the repo. The file is read again
+ * when it changes, so a refresh needs no restart.
+ */
 export function allJobs(): Job[] {
-  catalog ??= JSON.parse(readFileSync(path.join(process.cwd(), "data/jobs.json"), "utf8")) as Job[];
-  return catalog;
+  let file = process.env.CATALOG_PATH || SHIPPED_CATALOG();
+  let mtime: number;
+  try {
+    mtime = statSync(file).mtimeMs;
+  } catch {
+    file = SHIPPED_CATALOG(); // The refreshed copy is missing, so use the one that ships with the code.
+    mtime = statSync(file).mtimeMs;
+  }
+  if (catalog?.file !== file || catalog.mtime !== mtime) {
+    catalog = { file, mtime, jobs: JSON.parse(readFileSync(file, "utf8")) as Job[] };
+  }
+  return catalog.jobs;
+}
+
+/** Changes whenever the catalog file does, so saved matches know to refresh. */
+export function catalogVersion(): string {
+  allJobs();
+  return `${catalog!.jobs.length}@${catalog!.mtime}`;
 }
 
 /** A job from the catalog, or one posted on Daari, open or not. */

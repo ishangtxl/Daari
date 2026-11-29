@@ -3,9 +3,13 @@
  * is fast and works during a demo even if the job API is down.
  *
  * Every step is cached in data/raw, so reruns only pay for what is new. A JSearch call is spent only
- * for a role with no cached response.
+ * for a role with no cached response. With --fresh, the cached searches are moved aside first, so
+ * every role is searched again (32 searches); listings already translated keep their translation.
+ * Listings posted more than 30 days ago are left out.
+ *   pnpm catalog            rebuild from the cache
+ *   pnpm catalog --fresh    search again for new listings
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { ROLES } from "../lib/roles";
@@ -16,6 +20,15 @@ import type { Job } from "../lib/types";
 const RAW = "data/raw";
 const ENRICH = `${RAW}/enrich`;
 mkdirSync(ENRICH, { recursive: true });
+const MAX_AGE_DAYS = 30;
+
+if (process.argv.includes("--fresh")) {
+  const aside = `${RAW}/jsearch-${new Date().toISOString().slice(0, 10)}`;
+  mkdirSync(aside, { recursive: true });
+  for (const name of readdirSync(RAW)) {
+    if (name.startsWith("jsearch_") && name.endsWith(".json")) renameSync(`${RAW}/${name}`, `${aside}/${name}`);
+  }
+}
 
 type RawJob = Record<string, unknown> & { job_id: string; job_title?: string; employer_name?: string; job_description?: string };
 
@@ -137,9 +150,17 @@ async function main() {
   const seen = new Set<string>();
   const jobs: Job[] = [];
   let dropped = 0;
+  let old = 0;
+  const oldest = Date.now() - MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
   for (const item of built) {
     if (!item) continue;
     const { id, details, signals, raw, roles } = item;
+    // JSearch's "past month" filter is loose, so check the date it gives.
+    const posted = Date.parse(String(raw.job_posted_at_datetime_utc ?? ""));
+    if (Number.isFinite(posted) && posted < oldest) {
+      old++;
+      continue;
+    }
     // The same job is often posted on several boards, so keep one.
     const key = `${details.title.en}|${raw.employer_name}`.toLowerCase();
     if (seen.has(key) || signals.entry_level < 0.3 || details.requirements.length === 0) {
@@ -172,7 +193,7 @@ async function main() {
     });
   }
   writeFileSync("data/jobs.json", JSON.stringify(jobs));
-  console.log(`\nwrote ${jobs.length} jobs, dropped ${dropped} duplicates or senior roles, ${failed} failed`);
+  console.log(`\nwrote ${jobs.length} jobs, dropped ${dropped} duplicates or senior roles and ${old} older than ${MAX_AGE_DAYS} days, ${failed} failed`);
 }
 
 main();

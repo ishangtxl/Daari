@@ -2,7 +2,7 @@
 
 *Daari* (ದಾರಿ) means "the way" in Kannada.
 
-**[Live site](https://145-223-23-79.sslip.io)** · **[Problem statement and solution](docs/problem-and-solution.md)** · **[Run it locally](SETUP.md)** · **[Test plan](TESTING.md)**
+**[Live site](https://145-223-23-79.sslip.io)** · **[Problem statement and solution](docs/problem-and-solution.md)** · **[Run it with Docker](#run-it-with-docker)** · **[Environment variables](#environment-variables)** · **[Setup without Docker](SETUP.md)** · **[Test plan](TESTING.md)**
 
 ![Next.js 16](https://img.shields.io/badge/Next.js_16-000000?logo=nextdotjs&logoColor=white)
 ![React 19](https://img.shields.io/badge/React_19-087EA4?logo=react&logoColor=white)
@@ -36,9 +36,42 @@ Small employers can post on Daari too. A shop owner describes the job by talking
 
 ## Try it
 
-Open the live site and sign in with your Google account, or choose **Try it without an account**. Your conversation, plan and applications are saved to that account.
+Open the live site and sign in with your Google account, or choose **Try it without an account**. Your conversation, plan and applications are saved to that account. To start fresh, tap the person button in the top corner and choose **Start over**. The same button signs you out. [TESTING.md](TESTING.md) is a step-by-step test script: Ravi, a phone repair worker, finds and applies for a job, and a shop owner hires him.
 
-To run it yourself, `docker compose up --build` and open http://localhost:3000. It starts without any keys: pick a language and choose **Try it without an account**. Parts that need a key you haven't set say so. Copy `.env.example` to `.env` and fill in keys to turn them on. To start fresh, tap the person button in the top corner and choose **Start over**. The same button signs you out. [TESTING.md](TESTING.md) is a step-by-step test script: Ravi, a phone repair worker, finds and applies for a job, and a shop owner hires him.
+## Run it with Docker
+
+```
+git clone https://github.com/ishangtxl/Daari.git
+cd Daari
+docker compose up --build
+```
+
+Open http://localhost:3000. The app starts without a `.env` file or any keys, and opens straight onto the app as a guest: pick a language and start. Anything that needs a key you haven't set shows "This part needs an API key that is not set on this server".
+
+To turn features on, copy `.env.example` to `.env`, fill in the keys you have, and run `docker compose up --build` again. Accounts are kept in a Docker volume, so they survive restarts. To run it without Docker, see [SETUP.md](SETUP.md).
+
+## Environment variables
+
+Every variable is optional: the app starts and shows its main screen with none of them. `.env.example` lists them all with empty placeholders. [SETUP.md](SETUP.md) says where to get each key.
+
+| Variable | What it's for | Without it |
+|---|---|---|
+| `ZENMUX_API_KEY` | GPT-6 Luna (and GPT-6.1 Terra for resumes) through ZenMux: the counsellor, plans, resumes, apply kits, postings | Those features say the key is not set |
+| `JEV_API_KEY` | Jev by TypeSafe: job fit, each requirement, scam signals, posting screening | Job matching, message checks and postings say the key is not set |
+| `SARVAM_API_KEY` | Sarvam speech to text and text to speech | Voice says the key is not set. Typing still works |
+| `GOOGLE_PLACES_API_KEY` | Real local shops in **Places to ask** | A Google Maps search link instead |
+| `GOOGLE_ROUTES_API_KEY` | Road distances for sorting and filtering jobs | The distance options are hidden |
+| `YOUTUBE_API_KEY` | Checked YouTube lessons in learning plans | A YouTube search link instead |
+| `X_RAPIDAPI_KEY`, `X_RAPIDAPI_HOST` | JSearch, only for refreshing the job catalog with `pnpm catalog --fresh` | The app uses the 222 listings already in `data/jobs.json` |
+| `CATALOG_PATH` | A job catalog file to use instead of `data/jobs.json`, such as the one the live site refreshes every week | `data/jobs.json` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_SIGNIN` | Google sign-in. `GOOGLE_SIGNIN=on` shows the button | Visitors are signed in as guests automatically |
+| `GUEST_SIGNIN` | `on` offers guest sign-in beside Google | Guest sign-in only when Google is not set up |
+| `AUTH_SECRET` | Signs session cookies | A random secret is made once and kept beside the database |
+| `APP_BASE_URL` | The public address, for redirects after Google sign-in | Not needed locally |
+| `DATABASE_PATH` | Where the SQLite file is kept. Required in production outside Docker | `.data/daari.db`, or a Docker volume |
+| `SESSION_TTL_SECONDS` | How long a sign-in lasts | 30 days |
+| `MODEL_CHAT`, `MODEL_WORK`, `MODEL_RESUME`, `ZENMUX_BASE_URL` | Swap the language models or the ZenMux address | GPT-6 Luna, GPT-6 Luna, GPT-6.1 Terra on zenmux.ai |
+| `SPEND_LIMIT_USD`, `LLM_TIMEOUT_MS`, `LLM_STREAM_TIMEOUT_MS` | The language model spending cap and timeouts | $11 per server process, 45 s, 15 s |
 
 ## What it does
 
@@ -129,7 +162,7 @@ Most of the jobs these people end up doing are in small shops and workshops that
 | Speech to text, text to speech | Sarvam: `saaras:v3` (handles mixed Kannada, Hindi and English) and `bulbul:v3` |
 | Conversation, plans, writing, translation | GPT-6 Luna through ZenMux, with GPT-6.1 Terra for resumes. `pnpm llm-smoke` checks that the key works. |
 | Fast yes/no decisions: job fit, each requirement, scam signals, whether a posting may go up and its kind of work, resume claims, when to make a plan, whether a video fits | Jev (TypeSafe), around 250ms per decision |
-| Job listings | JSearch, prepared ahead of time into `data/jobs.json` (222 Bangalore listings, last refreshed on 16 November 2026), plus the jobs employers post on Daari |
+| Job listings | JSearch, prepared ahead of time: listings from the past 30 days are translated and scam-checked once, not searched on every visit. The live site refreshes them every week; `data/jobs.json` holds 222 Bangalore listings from 16 November 2026. Jobs employers post on Daari show up as soon as they are posted |
 | Local businesses | Google Places, or a Google Maps search when no key is set |
 | Road distances | Google Routes API |
 | Learning videos | YouTube Data API |
@@ -181,12 +214,6 @@ Accounts are kept in one SQLite file, through Node's built-in `node:sqlite`, so 
 
 Only the language choice is kept in the browser, for the screens before sign-in.
 
-## Running it locally
-
-With Docker, `docker compose up --build` starts the app at http://localhost:3000. No `.env` is needed to start it.
-
-Without Docker, [SETUP.md](SETUP.md) covers installing, the API keys and where each comes from, Google sign-in, and every script. In short: Node 23 or newer and pnpm, then `pnpm install`, `cp .env.example .env`, fill in the keys you have, and `pnpm dev`.
-
 ## Distances and pay
 
 ### Road distances
@@ -209,9 +236,11 @@ The live app runs on a VPS. It checks GitHub every minute, and a new commit on `
 
 The app runs as a systemd service behind Caddy, and its keys live in an environment file on the server, outside git. `deploy/` holds the deploy script, the services and the Caddy config.
 
+Every Monday at 3 am, `daari-catalog.timer` runs `deploy/refresh-catalog.sh`. It searches JSearch again for every kind of work (32 searches, well inside the free plan's 200 a month), translates and scam-checks only the listings it hasn't seen, drops any posted more than 30 days ago, and replaces the catalog the app reads through `CATALOG_PATH`. The app picks it up without a restart, and saved matches refresh. If the refresh fails or brings back fewer than 100 listings, the old catalog stays.
+
 ## Known limits
 
-- The job catalog is a snapshot. Run `pnpm catalog` to refresh it.
+- Job-board listings are not searched live. On the live site they are at most a week behind; the copy in the repo is a snapshot, which `pnpm catalog --fresh` refreshes.
 - A plan is written in the language you were using when it was made. Switching language changes the screens around it but not the plan's own text, until you make the plan again.
 - The spending limit counts per server process, so it resets on each deploy. It is a safety net, not an account balance.
 - If two phones signed in to one account change the same thing at the same moment, the later save wins.

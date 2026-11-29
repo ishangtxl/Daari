@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh the Daari job catalog every week
+
+[Timer]
+# Monday 3:00 am in India
+OnCalendar=Sun *-*-* 21:30:00 UTC
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

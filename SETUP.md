@@ -10,7 +10,7 @@ cd Daari
 docker compose up --build
 ```
 
-Open http://localhost:3000. The app starts without a `.env` file or any keys: pick a language and choose **Try it without an account**. Anything that needs a key you haven't set shows "This part needs an API key that is not set on this server". To turn features on, copy `.env.example` to `.env`, fill in the keys you have (step 2 below), and run `docker compose up --build` again. Accounts are kept in a Docker volume, so they survive restarts.
+Open http://localhost:3000. The app starts without a `.env` file or any keys, and opens straight onto the app as a guest: pick a language and start. Anything that needs a key you haven't set shows "This part needs an API key that is not set on this server". To turn features on, copy `.env.example` to `.env`, fill in the keys you have (step 2 below), and run `docker compose up --build` again. Accounts are kept in a Docker volume, so they survive restarts.
 
 The rest of this guide runs the app without Docker.
 
@@ -37,11 +37,11 @@ Open `.env` and fill in the keys you have. Every key stays on the server and nev
 | `GOOGLE_PLACES_API_KEY` | Real local shops in **Places to ask** | No. Without it, Daari links to a Google Maps search |
 | `GOOGLE_ROUTES_API_KEY` | Road-distance sorting and filters on Jobs | No. Without it, those options are hidden |
 | `YOUTUBE_API_KEY` | YouTube Data API v3, for real videos in learning plans | No. Without it, a plan links to a YouTube search |
-| `X_RAPIDAPI_KEY` | JSearch on RapidAPI | Only to refresh the job catalog with `pnpm catalog`. The app ships with 222 listings in `data/jobs.json` |
+| `X_RAPIDAPI_KEY` | JSearch on RapidAPI | Only to refresh the job catalog with `pnpm catalog --fresh`. The app ships with 222 listings in `data/jobs.json` |
 
 ## 3. Set up Google sign-in (optional)
 
-Every page needs sign-in. Until Google sign-in is set up, the sign-in page offers **Try it without an account**, which signs you in as a guest. To offer Google sign-in as well:
+Every page needs sign-in. Until Google sign-in is set up, anyone who opens the app is signed in as a guest automatically. To offer Google sign-in:
 
 1. Generate a session secret and put it in `AUTH_SECRET`. Without one, the app makes its own and keeps it beside the database:
    ```
@@ -50,7 +50,7 @@ Every page needs sign-in. Until Google sign-in is set up, the sign-in page offer
 2. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create an OAuth client ID of type **Web application**.
 3. Add `http://localhost:3000/api/auth/oauth/callback` as an authorised redirect URI. It must match `GOOGLE_REDIRECT_URI` in `.env` exactly.
 4. Copy the client ID and secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
-5. Set `GOOGLE_SIGNIN=on`. Guest sign-in then goes away, unless you also set `GUEST_SIGNIN=on`.
+5. Set `GOOGLE_SIGNIN=on`. The sign-in page then shows the Google button, and guest sign-in goes away unless you also set `GUEST_SIGNIN=on`.
 
 While the OAuth consent screen is in testing, only the Google accounts you add as test users can sign in.
 
@@ -60,7 +60,7 @@ While the OAuth consent screen is in testing, only the Google accounts you add a
 pnpm dev
 ```
 
-Open http://localhost:3000, pick a language and sign in, or try it as a guest. The database is created at `.data/daari.db` the first time the app starts. Delete that file to start from nothing.
+Open http://localhost:3000 and pick a language. Without Google sign-in set up, you are in as a guest. The database is created at `.data/daari.db` the first time the app starts. Delete that file to start from nothing.
 
 To check that the language model key works, run `pnpm llm-smoke`. It sends one request and one streamed reply, and prints which model answered and how long it took.
 
@@ -72,7 +72,7 @@ To check that the language model key works, run `pnpm llm-smoke`. It sends one r
 | `pnpm test` | Runs the unit tests. No keys needed |
 | `pnpm typecheck` | Checks types |
 | `pnpm build` and `pnpm start` | Builds and runs the production version |
-| `pnpm catalog` | Refreshes the job listings, using cached responses where it can |
+| `pnpm catalog` | Rebuilds `data/jobs.json` from cached searches. Add `--fresh` to search JSearch again (32 searches) for listings from the past 30 days. Listings it has translated before are not paid for again |
 | `pnpm scam-eval` | Runs the scam signals over hand-written examples and real listings |
 | `pnpm posting-eval` | Screens 100 test postings, half of them asking for money, and prints how many were blocked and how long each check took |
 | `pnpm prompt-eval` | Runs every language-model prompt on hard cases and checks its rules: language and script, length, one question, no invented facts. |

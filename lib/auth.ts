@@ -12,7 +12,7 @@ import { cookies, headers } from "next/headers";
 export const SESSION_COOKIE = "daari_session";
 // Only tokens made for sessions are accepted as sessions, even if another token shares the secret.
 const AUDIENCE = "daari-session";
-const SESSION_TTL = Number(process.env.SESSION_TTL_SECONDS ?? 2592000); // 30 days
+export const SESSION_TTL = Number(process.env.SESSION_TTL_SECONDS ?? 2592000); // 30 days
 
 type SessionClaims = {
   sub: string; // Google subject ID, or a random ID for a guest
@@ -98,7 +98,12 @@ export async function getSession(): Promise<SessionPayload | null> {
  * HTTP, such as a Docker container on localhost:3000, where a browser would drop a Secure cookie.
  */
 export async function secureCookies(): Promise<boolean> {
-  const forwarded = (await headers()).get("x-forwarded-proto")?.split(",")[0]?.trim();
+  return secureRequest(await headers());
+}
+
+/** The same check, for code that has the request's headers in hand, such as the proxy. */
+export function secureRequest(requestHeaders: Headers): boolean {
+  const forwarded = requestHeaders.get("x-forwarded-proto")?.split(",")[0]?.trim();
   if (forwarded) return forwarded === "https";
   return (process.env.APP_BASE_URL ?? "").startsWith("https://");
 }

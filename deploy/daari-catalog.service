@@ -1,0 +1,14 @@
+[Unit]
+Description=Refresh the Daari job catalog
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ishan
+ExecStart=/home/ishan/daari/current/deploy/refresh-catalog.sh
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/ishan/daari
